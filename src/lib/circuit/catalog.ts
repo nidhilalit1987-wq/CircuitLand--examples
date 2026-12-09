@@ -6,7 +6,7 @@ import type { Kind } from "./model";
  */
 export type GroupId =
   | "power" | "signals" | "passive" | "protection" | "diodes" | "displays" | "transistors"
-  | "switches" | "analog" | "logic" | "digital" | "sensors" | "meters" | "outputs" | "annotations" | "subcircuits";
+  | "memory" | "switches" | "analog" | "logic" | "digital" | "sensors" | "meters" | "outputs" | "annotations" | "subcircuits";
 
 export interface PartGroup { id: GroupId; label: string; blurb: string }
 
@@ -19,9 +19,10 @@ export const PART_GROUPS: PartGroup[] = [
   { id: "displays", label: "LEDs & Displays", blurb: "LEDs, segment displays and bar graphs" },
   { id: "transistors", label: "Transistors & Tubes", blurb: "BJTs, FETs, thyristors and vacuum tubes" },
   { id: "switches", label: "Switches & Relays", blurb: "Toggle, multi-pole, analog and relay switches" },
-  { id: "analog", label: "Analog ICs", blurb: "Op-amps, comparators, regulators and timers" },
+  { id: "analog", label: "ICs", blurb: "Op-amps, comparators, regulators and timers" },
   { id: "logic", label: "Logic Gates & I/O", blurb: "Gates, logic inputs, outputs and clocks" },
-  { id: "digital", label: "Digital Blocks", blurb: "Flip-flops, counters, adders, MUX and DIP chips" },
+  { id: "memory", label: "Memory", blurb: "Latches, flip-flops, counters and shift registers" },
+  { id: "digital", label: "Digital Blocks", blurb: "Adders, multiplexers, decoders and buses" },
   { id: "sensors", label: "Sensors", blurb: "Real-world inputs from your device's hardware" },
   { id: "meters", label: "Meters & Probes", blurb: "Measure voltage, current, power and waveforms" },
   { id: "outputs", label: "Outputs", blurb: "Motors, bulbs, buzzers and speakers" },
@@ -63,9 +64,9 @@ export const PART_GROUP: Record<Kind, GroupId> = {
   notgate: "logic", andgate: "logic", orgate: "logic", nandgate: "logic", norgate: "logic", xorgate: "logic",
   xnorgate: "logic", schmitt: "logic", buffer: "logic", logicin: "logic", logicout: "logic", clock: "logic",
 
-  srlatch: "digital", tflipflop: "digital", dflipflop: "digital", jkflipflop: "digital", counter: "digital",
-  shiftregister: "digital", halfadder: "digital", fulladder: "digital", mux: "digital", demux: "digital",
-  decoder: "digital", sequencer: "digital", bus: "digital", dip7400: "digital", dip4000: "digital",
+  srlatch: "memory", tflipflop: "memory", dflipflop: "memory", jkflipflop: "memory", counter: "memory",
+  shiftregister: "memory", halfadder: "digital", fulladder: "digital", mux: "digital", demux: "digital",
+  decoder: "digital", sequencer: "digital", bus: "digital", dip7400: "analog", dip4000: "analog",
 
   pressure: "sensors", temperature: "sensors", humidity: "sensors", soundSensor: "sensors", lightSensor: "sensors",
   magneticSensor: "sensors", gyroSensor: "sensors", rfSensor: "sensors", ldr: "sensors",

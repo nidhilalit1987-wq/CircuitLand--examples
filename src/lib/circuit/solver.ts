@@ -251,6 +251,14 @@ export function step(inputParts: Part[], wires: Wire[], st: Settings, sim: SimSt
           const tgt = gate[p.id] ?? 0; inj(y, g * tgt); inj(gnd, -g * tgt);
           break;
         }
+        case "timer555": {
+          const gnd = N(p, 0), out = N(p, 2), discharge = N(p, 6);
+          addG(N(p, 7), gnd, 1e-6);
+          const g = 1 / 20;
+          addG(out, gnd, g); inj(out, g * (gate[p.id] ?? sim.vPrev[p.id] ?? 0)); inj(gnd, -g * (gate[p.id] ?? sim.vPrev[p.id] ?? 0));
+          addG(discharge, gnd, (gate[p.id] ?? sim.vPrev[p.id] ?? 0) > 0.5 ? OPEN : 0.1);
+          break;
+        }
         case "logicin": {
           const n = N(p, 0), target = p.closed ? 5 : 0, g = 1 / 50;
           addG(n, 0, g); inj(n, g * target); break;
@@ -316,13 +324,23 @@ export function step(inputParts: Part[], wires: Wire[], st: Settings, sim: SimSt
           : ((p.props["g"] ?? 1e5) * (V(N(p, 1)) - V(N(p, 0))) * Math.sign(cur) < 13 ? null : cur);
         if (want !== cur) { clamp[p.id] = want; changed = true; }
       }
+      if (p.kind === "timer555") {
+        const gnd = V(N(p, 0)), supply = Math.max(0, V(N(p, 7)) - gnd);
+        const control = V(N(p, 4)) - gnd;
+        const upper = control > 0.1 ? control : supply * 2 / 3;
+        const previous = gate[p.id] ?? sim.vPrev[p.id] ?? 0;
+        const target = supply < 1 || V(N(p, 3)) - gnd < 0.7 ? 0
+          : V(N(p, 5)) - gnd >= upper ? 0
+          : V(N(p, 1)) - gnd < upper / 2 ? supply : previous > supply / 2 ? supply : 0;
+        if (Math.abs(target - (gate[p.id] ?? sim.vPrev[p.id] ?? 0)) > 1e-6) { gate[p.id] = target; changed = true; }
+      }
       if (p.kind === "notgate") {
         const vin = V(N(p, 2)) - V(N(p, 1));
         const tgt = vin < 1.4 ? V(N(p, 0)) - V(N(p, 1)) : 0;
         if (Math.abs(tgt - (gate[p.id] ?? 0)) > 1e-6) { gate[p.id] = tgt; changed = true; }
       }
       if (["clock", "andgate", "orgate", "nandgate", "norgate", "xorgate", "xnorgate", "schmitt", "buffer", "srlatch", "tflipflop", "dflipflop"].includes(p.kind)) {
-        const tgt = digitalTarget(p, V, N, t, gate[p.id] ?? 0);
+        const tgt = digitalTarget(p, V, N, t, sim.vPrev[p.id] ?? 0);
         if (Math.abs(tgt - (gate[p.id] ?? 0)) > 1e-6) { gate[p.id] = tgt; changed = true; }
       }
       if (["npn", "pnp", "nmos", "pmos", "njfet", "pjfet", "igbt", "darlington", "scr"].includes(p.kind)) {
@@ -420,6 +438,8 @@ function Vprev(sim: SimState, id: string) { return sim.vPrev[id] ?? 0; }
 export function commit(parts: Part[], r: SimResult, st: Settings, sim: SimState): SimState {
   const vPrev = { ...sim.vPrev }, iPrev = { ...sim.iPrev };
   for (const p of parts) {
+    if (["srlatch", "dflipflop", "tflipflop"].includes(p.kind)) vPrev[p.id] = r.pinV[`${p.id}:${pins(p).length - 1}`] ?? 0;
+    if (p.kind === "timer555") vPrev[p.id] = (r.pinV[`${p.id}:2`] ?? 0) - (r.pinV[`${p.id}:0`] ?? 0);
     if (CAPACITIVE_KINDS.includes(p.kind)) vPrev[p.id] = p.blown ? 0 : r.volt[p.id] ?? 0;
     if (INDUCTIVE_KINDS.includes(p.kind)) iPrev[p.id] = p.blown ? 0 : r.current[p.id] ?? 0;
     if (p.kind === "varistor" || p.kind === "sparkgap") vPrev[p.id] = r.volt[p.id] ?? 0;

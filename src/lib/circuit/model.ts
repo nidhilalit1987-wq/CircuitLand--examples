@@ -61,7 +61,7 @@ export interface SensorLink {
 }
 
 export interface PropDef { key: string; label: string; unit: string; q: Quantity; def: number }
-export type Category = "Sources" | "Sensors" | "Linear" | "Nonlinear" | "Regulation" | "Diodes & Displays" | "Transistors" | "Switches" | "Oscillators" | "ICs" | "Digital" | "Meters" | "Outputs" | "Other" | "Subcircuits";
+export type Category = "Sources" | "Sensors" | "Linear" | "Nonlinear" | "Regulation" | "Diodes & Displays" | "Transistors" | "Switches" | "Oscillators" | "ICs" | "Digital" | "Meters" | "Outputs" | "Other" | "Subcircuits" | "Memory";
 export interface KindDef {
   name: string;
   props: PropDef[];
@@ -70,7 +70,6 @@ export interface KindDef {
   advanced?: boolean;
   resistive?: boolean;
   sensor?: boolean;
-  shelf?: boolean;
   short?: string;
 }
 
@@ -157,7 +156,7 @@ export const KINDS: Record<Kind, KindDef> = {
   oscillator: D("Oscillator (0-terminal)", "Oscillators", [F, P("phase", "Phase offset", "duty", 0)]),
 
   opamprails: D("Op-Amp with Power Rails", "ICs", [G], { chip: true }),
-  timer555: D("555 Timer", "ICs", [F, P("duty", "Duty cycle", "duty", 50)], { chip: true, shelf: true }),
+  timer555: D("555 Timer", "ICs", [F, P("duty", "Duty cycle", "duty", 50)], { chip: true }),
 
   andgate: D("AND Gate", "Digital", [], { chip: true }),
   orgate: D("OR Gate", "Digital", [], { chip: true }),
@@ -169,10 +168,10 @@ export const KINDS: Record<Kind, KindDef> = {
   logicin: D("Logic Input", "Digital"),
   logicout: D("Logic Output", "Digital"),
   clock: D("Clock", "Digital", [F, P("duty", "Duty cycle", "duty", 50)]),
-  srlatch: D("SR Latch", "Digital", [], { chip: true, shelf: true }),
-  tflipflop: D("T Flip-Flop", "Digital", [], { chip: true, shelf: true }),
-  dflipflop: D("D Flip-Flop", "Digital", [], { chip: true }),
-  buffer: D("Buffer (B)", "Digital", [], { chip: true, shelf: true }),
+  srlatch: D("SR Latch", "Memory", [], { chip: true }),
+  tflipflop: D("T Flip-Flop", "Memory", [], { chip: true }),
+  dflipflop: D("D Flip-Flop", "Memory", [], { chip: true }),
+  buffer: D("Buffer (B)", "Digital", [], { chip: true }),
 
   ammeter: D("Ammeter", "Meters"),
   voltmeter: D("Voltmeter", "Meters"),
@@ -236,9 +235,9 @@ export const KINDS: Record<Kind, KindDef> = {
   mux: D("Multiplexer (MUX)", "Digital", [], { advanced: true, chip: true }),
   demux: D("Demultiplexer (DEMUX)", "Digital", [], { advanced: true, chip: true }),
   decoder: D("Decoder", "Digital", [], { advanced: true, chip: true }),
-  jkflipflop: D("JK Flip-Flop", "Digital", [], { advanced: true, chip: true }),
-  counter: D("Counter", "Digital", [], { advanced: true, chip: true }),
-  shiftregister: D("Shift Register", "Digital", [], { advanced: true, chip: true }),
+  jkflipflop: D("JK Flip-Flop", "Memory", [], { advanced: true, chip: true }),
+  counter: D("Counter", "Memory", [], { advanced: true, chip: true }),
+  shiftregister: D("Shift Register", "Memory", [], { advanced: true, chip: true }),
   motor3: D("3-Stage Motor", "Outputs", [], { advanced: true, chip: true }),
 
   transformer: D("Transformer", "Other", [P("ratio", "Turns ratio", "gain", 2)], { advanced: true, chip: true }),
@@ -261,7 +260,6 @@ export const KINDS: Record<Kind, KindDef> = {
 
 export const ALL_KINDS = Object.keys(KINDS) as Kind[];
 export const BASIC_KINDS = ALL_KINDS.filter((k) => !KINDS[k].advanced);
-export const SHELF_KINDS = ALL_KINDS.filter((k) => KINDS[k].shelf);
 export const SENSOR_KINDS = ALL_KINDS.filter((k) => KINDS[k].sensor);
 export const SWITCH_KINDS = ALL_KINDS.filter((k) => KINDS[k].category === "Switches");
 export const VOLTAGE_SOURCE_KINDS: Kind[] = ["vdc", "battery", "vac", "rail", "square", "triangle", "sawtooth", "pulse", "solar", "vfunc", "acsweep", "noise", "am", "fm", "wobbulator"];
@@ -311,6 +309,7 @@ export const PIN_NAMES: Partial<Record<Kind, string[]>> = {
   npn: ["B", "C", "E"], pnp: ["B", "C", "E"], nmos: ["G", "D", "S"], pmos: ["G", "D", "S"], njfet: ["G", "D", "S"], pjfet: ["G", "D", "S"],
   andgate: ["A", "B", "Y"], orgate: ["A", "B", "Y"], nandgate: ["A", "B", "Y"], norgate: ["A", "B", "Y"], xorgate: ["A", "B", "Y"], xnorgate: ["A", "B", "Y"],
   buffer: ["A", "Y"], schmitt: ["A", "Y"], spdt: ["COM", "A", "B"], oscspdt: ["COM", "A", "B"], relay: ["COIL+", "COIL−", "COM", "NO"],
+  srlatch: ["S", "R", "Q̅", "Q"], tflipflop: ["T", "CLK", "Q"], dflipflop: ["D", "CLK", "Q̅", "Q"], jkflipflop: ["J", "K", "CLK", "Q̅", "Q"],
   timer555: ["GND", "TRG", "OUT", "RST", "CTL", "THR", "DIS", "VCC"], probe: ["CH"],
 };
 

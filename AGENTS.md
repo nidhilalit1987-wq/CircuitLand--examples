@@ -35,3 +35,6 @@ use the editor.
 - Wires join pins by reference; coincident pins also merge into one node (magnetic snap). Why: dragging parts keeps wires attached.
 - Service worker is registered only via src/lib/pwa.ts (vite-plugin-pwa generateSW, guarded off in dev/preview). Why: preview safety.
 - Never set `touch-action: none` on html/body; only on the canvas and custom drag tracks. Why: it is inherited by effective touch-action and stops phone sliders and panel scrolling.
+
+- Keep example builders in the client-safe examples library; Advanced examples carry their own settings and packaged internal wires. Why: copies open correctly offline without changing other saved circuits.
+- Keep 555 comparator, reset and discharge behavior in the pure solver, preserving output state between time steps. Why: RC timing examples must respond to actual wiring and values.

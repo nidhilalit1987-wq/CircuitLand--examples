@@ -7,7 +7,7 @@ import { PartSymbol, S, partCenter } from "./PartSymbol";
 const COMPLEX = new Set(["timer555", "dip7400", "dip4000", "bridge", "gyrator", "customswitch", "motor3", "srlatch", "tflipflop", "dflipflop", "jkflipflop", "opamp", "opamprails", "comparator", "andgate", "orgate", "nandgate", "norgate", "xorgate", "xnorgate", "transformer", "tappedtransformer", "customtransformer", "optocoupler", "customsubcircuit", "jssubcircuit", "triode", "pentode"]);
 
 function template(part: Part): Part[] {
-  if (part.circuit) return part.circuit.parts.map((p) => ({ ...p, id: uid(), a: { ...p.a }, b: { ...p.b }, props: { ...p.props } }));
+  if (part.circuit) return part.circuit.parts.map((p) => ({ ...p, a: { ...p.a }, b: { ...p.b }, props: { ...p.props } }));
   const make = (kind: Parameters<typeof makePart>[0], x: number, y: number) => makePart(kind, { x, y }, 900e-9);
   switch (part.kind) {
     case "timer555": return [make("comparator", 2, 0), make("comparator", 2, 5), make("srlatch", 7, 2), make("notgate", 12, 2), make("resistor", 0, 8)];
@@ -47,13 +47,15 @@ export function InternalView({ root, onClose }: { root: Part; onClose: () => voi
     const next = template(current); setParts(next); partsRef.current = next;
     sim.current = { t: 0, vPrev: {}, iPrev: {} }; setRes(null); setLeaf(null);
   }, [current]);
+  const wires = useMemo(() => current.circuit?.wires ?? [], [current]);
+  const wiresRef = useRef(wires); wiresRef.current = wires;
   useEffect(() => {
     let raf = 0, last = performance.now();
     const tick = (now: number) => {
       const frame = Math.min(0.04, (now - last) / 1000); last = now;
       let r: SimResult | null = null;
       for (let i = 0; i < Math.max(1, Math.ceil(frame / 0.001)); i++) {
-        r = step(partsRef.current, [], { realistic: false, dt: 0.001 }, sim.current);
+        r = step(partsRef.current, wiresRef.current, { realistic: false, dt: 0.001 }, sim.current);
         if (!r.singular) sim.current = commit(partsRef.current, r, { realistic: false, dt: 0.001 }, sim.current);
       }
       if (r) setRes(r);
@@ -65,6 +67,10 @@ export function InternalView({ root, onClose }: { root: Part; onClose: () => voi
   const openPart = (p: Part) => {
     const now = Date.now(); const dbl = lastTap.current.id === p.id && now - lastTap.current.time < 350;
     lastTap.current = { id: p.id, time: now };
+    if (p.kind === "logicin") {
+      setParts((old) => old.map((item) => item.id === p.id ? { ...item, closed: !item.closed } : item));
+      return;
+    }
     if (!dbl) return;
     if (COMPLEX.has(p.kind) || p.circuit) setPath((old) => [...old, p]); else setLeaf(p);
   };
@@ -77,6 +83,11 @@ export function InternalView({ root, onClose }: { root: Part; onClose: () => voi
     </header>
     <div className="relative min-h-0 flex-1 overflow-auto">
       <svg width="100%" height="100%" viewBox="-50 -80 620 520" className="min-h-[420px]">
+        <g>{wires.map((w) => {
+          const from = parts.find((p) => p.id === w.from.part), to = parts.find((p) => p.id === w.to.part);
+          const a = from ? pins(from)[w.from.pin] : undefined, b = to ? pins(to)[w.to.pin] : undefined;
+          return a && b ? <line key={w.id} x1={a.x * S} y1={a.y * S} x2={b.x * S} y2={b.y * S} className="part-stroke" /> : null;
+        })}</g>
         <g>{parts.map((p) => {
           const c = partCenter(p);
           return <g key={p.id} onPointerUp={() => openPart(p)} className="cursor-pointer" role="button" aria-label={`Inspect ${KINDS[p.kind].name}`}>

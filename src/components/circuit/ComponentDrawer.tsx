@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ALL_KINDS, KINDS, SHELF_KINDS, makePart, pins, type Kind } from "@/lib/circuit/model";
+import { ALL_KINDS, KINDS, makePart, pins, type Kind } from "@/lib/circuit/model";
 import { PART_GROUP, PART_GROUPS, type GroupId } from "@/lib/circuit/catalog";
 import { PartSymbol } from "./PartSymbol";
 
@@ -19,10 +19,9 @@ type Filter = "all" | GroupId;
 export function ComponentDrawer({ open, advanced, onClose, onAdd }: { open: boolean; advanced: boolean; onClose: () => void; onAdd: (kind: Kind, chip?: string) => void }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [tip, setTip] = useState(false);
   const q = query.trim().toLowerCase();
 
-  const available = useMemo(() => ALL_KINDS.filter((k) => (advanced || !KINDS[k].advanced) && !KINDS[k].shelf), [advanced]);
+  const available = useMemo(() => ALL_KINDS.filter((k) => (advanced || !KINDS[k].advanced)), [advanced]);
   const counts = useMemo(() => {
     const c: Partial<Record<GroupId, number>> = {};
     for (const k of available) c[PART_GROUP[k]] = (c[PART_GROUP[k]] ?? 0) + 1;
@@ -46,10 +45,8 @@ export function ComponentDrawer({ open, advanced, onClose, onAdd }: { open: bool
   const dipMatches = q && advanced ? (Object.entries(COMMON_DIP) as [Kind, string[]][]).flatMap(([kind, numbers]) => numbers.filter((n) => n.includes(q)).map((number) => ({ kind, number }))) : [];
   const numeric = /^\d{4,5}$/.test(q) ? Number(q) : 0;
   const genericDip = advanced && numeric >= 4001 && numeric <= 4543 ? { kind: "dip4000" as Kind, number: q } : advanced && numeric >= 7400 && numeric <= 74595 ? { kind: "dip7400" as Kind, number: q } : null;
-  const showShelf = !q && (filter === "all" || filter === "digital" || filter === "analog");
 
   const add = (kind: Kind, chip?: string) => {
-    if (KINDS[kind].shelf) setTip(true);
     onAdd(kind, chip);
     onClose();
   };
@@ -91,7 +88,6 @@ export function ComponentDrawer({ open, advanced, onClose, onAdd }: { open: bool
             </div>
           </section>)}
           {[...dipMatches, ...(genericDip && !dipMatches.some((d) => d.number === genericDip.number) ? [genericDip] : [])].map(({ kind, number }) => <button key={`${kind}-${number}`} onClick={() => add(kind, number)} className="mt-3 flex w-full items-center gap-3 rounded-lg border border-border p-3 text-left"><Icon kind={kind} /><span><strong className="block font-mono">{number}</strong><span className="text-xs text-muted-foreground">{kind === "dip7400" ? "TTL" : "CMOS"} DIP · educational equivalent</span></span></button>)}
-          {showShelf && <section className="mt-5 border-t border-border pt-3"><h3 className="px-1 text-[11px] font-semibold uppercase tracking-widest text-primary">Build-it-yourself shelf</h3><p className="px-1 text-[11px] text-muted-foreground">Ready-made versions of circuits worth building from gates first</p><div className="mt-2 grid grid-cols-4 gap-1.5">{SHELF_KINDS.map((kind) => <button key={kind} onClick={() => add(kind)} className="flex min-h-20 flex-col items-center justify-center rounded-lg border border-border bg-background/35 p-1 text-center"><Icon kind={kind} /><span className="text-[10px]">{KINDS[kind].name}</span></button>)}</div>{tip && <p className="mt-2 rounded-md bg-muted px-3 py-2 text-xs">Try building an SR Latch yourself first!</p>}</section>}
           {!groups.length && !dipMatches.length && !genericDip && <p className="py-10 text-center text-sm text-muted-foreground">No parts match “{query}”.</p>}
           {!advanced && !q && <p className="mt-6 text-center text-[11px] text-muted-foreground">Turn on Advanced mode in settings to unlock {ALL_KINDS.filter((k) => KINDS[k].advanced).length} more parts.</p>}
         </div>

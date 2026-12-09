@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 import { CircuitThumbnail } from "@/components/circuit/CircuitThumbnail";
 import { EXAMPLES, EXAMPLE_TOPICS, type CircuitExample, type ExampleTopic } from "@/lib/circuit/examples";
@@ -15,9 +16,9 @@ function ExampleCard({ example }: { example: CircuitExample }) {
   };
   return (
     <li>
-      <button type="button" onClick={open} className="flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary">
-        <BoardBackdrop className="aspect-[16/10] w-full border-b border-border">
-          <CircuitThumbnail parts={preview.parts} wires={preview.wires} className="absolute inset-0 size-full p-4" />
+      <Button variant="ghost" type="button" onClick={open} className="whitespace-normal flex h-full w-full flex-col items-stretch justify-start gap-0 overflow-hidden rounded-lg border border-border bg-card p-0 text-left transition-colors hover:border-primary">
+        <BoardBackdrop className="aspect-[16/10] w-full shrink-0 border-b border-border">
+          <CircuitThumbnail parts={preview.parts} wires={preview.wires} className="absolute inset-0 !size-full p-4" />
         </BoardBackdrop>
         <span className="flex flex-1 flex-col gap-1.5 p-4">
           <span className="font-mono text-[11px] uppercase tracking-widest text-primary">{example.topic} · {example.level}</span>
@@ -25,15 +26,15 @@ function ExampleCard({ example }: { example: CircuitExample }) {
           <span className="text-pretty text-sm leading-relaxed text-muted-foreground">{example.description}</span>
           <span className="mt-auto pt-2 text-sm font-medium text-primary">Open a copy</span>
         </span>
-      </button>
+      </Button>
     </li>
   );
 }
 
 export function ExamplesLibrary() {
-  const [topic, setTopic] = useState<ExampleTopic | "All">("All");
-  const shown = topic === "All" ? EXAMPLES : EXAMPLES.filter((e) => e.topic === topic);
-  const filters: (ExampleTopic | "All")[] = ["All", ...EXAMPLE_TOPICS];
+  const [topic, setTopic] = useState<ExampleTopic | "All" | "Advanced">("All");
+  const shown = topic === "All" ? EXAMPLES : EXAMPLES.filter((e) => topic === "Advanced" ? e.advanced : e.topic === topic);
+  const filters: (ExampleTopic | "All" | "Advanced")[] = ["All", ...EXAMPLE_TOPICS, "Advanced"];
 
   return (
     <main className="min-h-dvh bg-background text-foreground">
@@ -48,13 +49,13 @@ export function ExamplesLibrary() {
 
         <nav aria-label="Filter examples by topic" className="flex gap-2 overflow-x-auto pb-1">
           {filters.map((t) => {
-            const count = t === "All" ? EXAMPLES.length : EXAMPLES.filter((e) => e.topic === t).length;
+            const count = t === "All" ? EXAMPLES.length : EXAMPLES.filter((e) => t === "Advanced" ? e.advanced : e.topic === t).length;
             const active = topic === t;
             return (
-              <button key={t} type="button" aria-pressed={active} onClick={() => setTopic(t)}
-                className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors ${active ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>
+              <Button variant="ghost" key={t} type="button" aria-pressed={active} onClick={() => setTopic(t)}
+                className={`h-auto flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm transition-colors ${active ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>
                 {t}<span className={`font-mono text-xs ${active ? "" : "text-muted-foreground"}`}>{count}</span>
-              </button>
+              </Button>
             );
           })}
         </nav>

@@ -210,7 +210,8 @@ function Gate({ part }: { part: Part }) {
     : orLike ? `M ${l - 4} ${y - h} Q ${x + 0.3 * S} ${y - h} ${right} ${y} Q ${x + 0.3 * S} ${y + h} ${l - 4} ${y + h} Q ${l + 6} ${y} ${l - 4} ${y - h} Z`
       : `M ${l} ${y - h} H ${x} A ${h} ${h} 0 0 1 ${x} ${y + h} H ${l} Z`;
   const outStart = right + (bubble ? 8 : 0);
-  const out = ps[ps.length - 1]!;
+  const out = ps[ps.length - 1];
+  if (!out) return null;
   return <g>
     {ps.slice(0, -1).map((p, i) => <line key={i} x1={p.x * S} y1={p.y * S} x2={orLike ? l + 3 : l} y2={p.y * S} className="part-stroke" />)}
     <line x1={outStart} y1={y} x2={out.x * S} y2={out.y * S} className="part-stroke" />
@@ -221,7 +222,61 @@ function Gate({ part }: { part: Part }) {
   </g>;
 }
 
+function NotGate({ part }: { part: Part }) {
+  const x = part.a.x * S, y = part.a.y * S;
+  const [vcc, gnd, input, out] = pins(part);
+  if (!vcc || !gnd || !input || !out) return null;
+  return <g>
+    <path d={`M ${x - 22} ${y - 22} L ${x + 22} ${y} L ${x - 22} ${y + 22} Z`} className="chip-body" />
+    <circle cx={x + 26} cy={y} r={4} className="chip-body" />
+    <path d={`M ${input.x * S} ${input.y * S} H ${x + 38} V ${y + 30} H ${x - 32} V ${y} H ${x - 22} M ${x + 30} ${y} H ${out.x * S} V ${out.y * S}`} className="part-stroke" />
+    <path d={`M ${vcc.x * S} ${vcc.y * S} H ${x - 8} V ${y - 15} M ${gnd.x * S} ${gnd.y * S} H ${x - 35} V ${y + 32} H ${x - 8} V ${y + 15}`} className="part-stroke" />
+    {pins(part).map((p, i) => <text key={i} x={p.x * S} y={p.y * S - 4} className="part-label" fontSize={7}>{PIN_NAMES.notgate?.[i]}</text>)}
+  </g>;
+}
+
+function SwitchSymbol({ part }: { part: Part }) {
+  const x = part.a.x * S, y = part.a.y * S;
+  const ps = pins(part), k = part.kind;
+  const poles = k === "dpst" || k === "dpdt" ? 2 : 1;
+  const doubleThrow = ["spdt", "dpdt", "mbb", "analogspdt", "oscspdt"].includes(k);
+  const contacts = k === "relay" || k === "customswitch" ? [[2, 3]] : k === "dpdt" ? [[0, 1, 2], [3, 4, 5]] : k === "dpst" ? [[0, 1], [2, 3]] : [[0, 1, 2]];
+  return <g>
+    {contacts.slice(0, poles).map((indices, row) => {
+      const yy = y + (row - (poles - 1) / 2) * 38;
+      const left = x - 17, right = x + 17;
+      return <g key={row}>
+        {indices.slice(0, doubleThrow ? 3 : 2).map((index, i) => {
+          const pin = ps[index]; if (!pin) return null;
+          const cx = i === 0 ? left : right, cy = yy + (doubleThrow && i > 0 ? (i === 1 ? -12 : 12) : 0);
+          return <g key={index}><path d={`M ${pin.x * S} ${pin.y * S} H ${i === 0 ? x - 28 : x + 28} V ${cy} H ${cx}`} className="part-stroke" /><circle cx={cx} cy={cy} r={2.5} className="part-fill" /></g>;
+        })}
+        <line x1={left} y1={yy} x2={right - 2} y2={doubleThrow ? yy + (part.closed ? -12 : 12) : yy + (part.closed ? 0 : -16)} className="part-stroke" />
+      </g>;
+    })}
+    {poles > 1 && <path d={`M ${x} ${y - 18} V ${y + 18}`} className="gang-line" />}
+    {k === "relay" && <><rect x={x - 15} y={y - 42} width={30} height={14} className="part-stroke" />{ps.slice(0, 2).map((p, i) => <path key={i} d={`M ${p.x * S} ${p.y * S} H ${x - 24 + i * 48} V ${y - 35} H ${x - 15 + i * 30}`} className="part-stroke" />)}<path d={`M ${x} ${y - 28} V ${y - 4}`} className="gang-line" /></>}
+    {(k === "analogspst" || k === "analogspdt") && ps.at(-1) && <path d={`M ${(ps.at(-1)?.x ?? 0) * S} ${(ps.at(-1)?.y ?? 0) * S} H ${x + 30} V ${y + 32} H ${x} V ${y + 12}`} className="gang-line" />}
+  </g>;
+}
+
+function DisplaySymbol({ part }: { part: Part }) {
+  const x = part.a.x * S, y = part.a.y * S;
+  const k = part.kind, ps = pins(part);
+  const h = Math.max(60, (ps.length / 2) * S);
+  return <g>
+    <rect x={x - 30} y={y - h / 2} width={60} height={h} className="chip-body" />
+    {ps.map((p, i) => <line key={i} x1={p.x * S} y1={p.y * S} x2={p.x < part.a.x ? x - 30 : x + 30} y2={p.y * S} className="part-stroke" />)}
+    {k === "ledmatrix" ? Array.from({ length: 64 }, (_, i) => <circle key={i} cx={x - 21 + (i % 8) * 6} cy={y - 21 + Math.floor(i / 8) * 6} r={1.8} className="part-fill" />)
+      : k === "bargraph" ? Array.from({ length: 10 }, (_, i) => <rect key={i} x={x - 15} y={y - 45 + i * 9} width={30} height={6} className="part-fill" />)
+      : <><path d={`M ${x - 11} ${y - 23} H ${x + 11} M ${x - 11} ${y} H ${x + 11} M ${x - 11} ${y + 23} H ${x + 11} M ${x - 14} ${y - 20} V ${y - 3} M ${x + 14} ${y - 20} V ${y - 3} M ${x - 14} ${y + 3} V ${y + 20} M ${x + 14} ${y + 3} V ${y + 20}`} className="part-stroke" strokeWidth={3} />{k === "fourteenseg" && <path d={`M ${x - 10} ${y - 20} L ${x + 10} ${y + 20} M ${x + 10} ${y - 20} L ${x - 10} ${y + 20} M ${x} ${y - 20} V ${y + 20}`} className="part-stroke" />}<circle cx={x + 21} cy={y + 23} r={2} className="part-fill" /></>}
+  </g>;
+}
+
 function Chip({ part }: { part: Part }) {
+  if (part.kind === "notgate") return <NotGate part={part} />;
+  if (KINDS[part.kind].category === "Switches") return <SwitchSymbol part={part} />;
+  if (["sevenseg", "fourteenseg", "ledmatrix", "bargraph"].includes(part.kind)) return <DisplaySymbol part={part} />;
   if (TRANSISTORS.includes(part.kind)) return <Transistor part={part} />;
   if (GATES.includes(part.kind)) return <Gate part={part} />;
   const x = part.a.x * S, y = part.a.y * S;
@@ -233,7 +288,7 @@ function Chip({ part }: { part: Part }) {
   const minY = Math.min(...ps.map((p) => p.y), part.a.y) * S;
   const maxY = Math.max(...ps.map((p) => p.y), part.a.y) * S;
   const top = minY - 10, height = Math.max(48, maxY - minY + 20);
-  const label = part.text && (part.kind === "dip7400" || part.kind === "dip4000") ? part.text : part.kind === "ledmatrix" ? "8×8" : part.kind === "sevenseg" ? "8." : part.kind === "fourteenseg" ? "14S" : part.kind === "bargraph" ? "▂▄▆█" : part.kind === "rgbled" ? "RGB" : KINDS[part.kind].short ?? KINDS[part.kind].name.replace(" Gate", "").replace(" Display", "");
+  const label = part.text && ["dip7400", "dip4000", "customsubcircuit", "jssubcircuit"].includes(part.kind) ? part.text : part.kind === "ledmatrix" ? "8×8" : part.kind === "sevenseg" ? "8." : part.kind === "fourteenseg" ? "14S" : part.kind === "bargraph" ? "▂▄▆█" : part.kind === "rgbled" ? "RGB" : KINDS[part.kind].short ?? KINDS[part.kind].name.replace(" Gate", "").replace(" Display", "");
   return (
     <g>
       <rect x={x - 1.4 * S} y={top} width={2.8 * S} height={height} rx={3} className="chip-body" />

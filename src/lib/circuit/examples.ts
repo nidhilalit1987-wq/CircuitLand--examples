@@ -1,8 +1,9 @@
 import { makePart, uid, type Kind, type Part, type Pt, type Wire } from "./model";
+import { DEFAULT_SETTINGS } from "@/components/circuit/SidePanel";
 import type { CircuitData } from "./library";
 
-export type ExampleTopic = "Basics" | "Analog" | "Protection" | "Digital";
-export type ExampleLevel = "Beginner" | "Intermediate";
+export type ExampleTopic = "Basics" | "Analog" | "Protection" | "Digital" | "Timers" | "Subcircuits";
+export type ExampleLevel = "Beginner" | "Intermediate" | "Advanced";
 
 export interface CircuitExample {
   slug: string;
@@ -10,10 +11,11 @@ export interface CircuitExample {
   description: string;
   topic: ExampleTopic;
   level: ExampleLevel;
+  advanced?: boolean;
   build: () => CircuitData;
 }
 
-export const EXAMPLE_TOPICS: ExampleTopic[] = ["Basics", "Analog", "Protection", "Digital"];
+export const EXAMPLE_TOPICS: ExampleTopic[] = ["Basics", "Analog", "Protection", "Digital", "Timers", "Subcircuits"];
 
 const WL = 900e-9;
 
@@ -166,6 +168,61 @@ export const EXAMPLES: CircuitExample[] = [
       return { parts: [a, b, gate, out], wires: [wire(a, 0, gate, 0), wire(b, 0, gate, 1), wire(gate, 2, out, 0)] };
     },
   },
+  {
+    slug: "555-astable", title: "555 Astable Oscillator", topic: "Timers", level: "Intermediate",
+    description: "A 555 with two timing resistors and a capacitor produces a continuous pulse train. The output drives an LED.",
+    build: () => {
+      const supply = part("vdc", { x: 0, y: 0 }, { x: 0, y: 12 }, {}, { v: 5 });
+      const timer = part("timer555", { x: 10, y: 6 });
+      const ra = part("resistor", { x: 14, y: 0 }, { x: 14, y: 3 }, {}, { r: 10000 });
+      const rb = part("resistor", { x: 14, y: 3 }, { x: 14, y: 10 }, {}, { r: 47000 });
+      const cap = part("capacitor", { x: 14, y: 10 }, { x: 14, y: 12 }, {}, { c: 10e-6 });
+      const ctl = part("capacitor", { x: 5, y: 9 }, { x: 5, y: 12 }, {}, { c: 10e-9 });
+      const r = part("resistor", { x: 18, y: 5 }, { x: 22, y: 5 }, {}, { r: 330 });
+      const led = part("led", { x: 22, y: 5 }, { x: 22, y: 12 });
+      const out = part("probe", { x: 18, y: 5 });
+      const timing = part("probe", { x: 14, y: 10 });
+      return { parts: [supply, timer, ra, rb, cap, ctl, r, led, out, timing], view: { x: 30, y: 120, k: 0.6 }, wires: [
+        wire(supply, 0, timer, 7), wire(supply, 0, timer, 3), wire(supply, 0, ra, 0),
+        wire(supply, 1, timer, 0), wire(supply, 1, cap, 1), wire(supply, 1, ctl, 1), wire(supply, 1, led, 1),
+        wire(ra, 1, timer, 6), wire(cap, 0, timer, 1), wire(cap, 0, timer, 5), wire(ctl, 0, timer, 4), wire(timer, 2, r, 0),
+      ] };
+    },
+  },
+  {
+    slug: "sr-memory", title: "SR Latch Memory", topic: "Digital", level: "Intermediate",
+    description: "Set and reset inputs store one bit. Set HIGH, then LOW: the output remembers its state.",
+    build: () => {
+      const set = part("logicin", { x: 0, y: 0 }, undefined, { closed: false });
+      const reset = part("logicin", { x: 0, y: 5 }, undefined, { closed: false });
+      const latch = part("srlatch", { x: 7, y: 2 });
+      const out = part("logicout", { x: 13, y: 3 });
+      return { parts: [set, reset, latch, out], wires: [wire(set, 0, latch, 0), wire(reset, 0, latch, 1), wire(latch, 3, out, 0)] };
+    },
+  },
+  {
+    slug: "rc-low-pass", title: "RC Low-Pass Filter", topic: "Analog", level: "Intermediate",
+    description: "A square-wave input is smoothed by an RC filter. Compare the input and output probes on the Scope.",
+    build: () => {
+      const src = part("square", { x: 0, y: 0 }, { x: 0, y: 6 }, {}, { v: 5, f: 5 });
+      const r = part("resistor", { x: 0, y: 0 }, { x: 7, y: 0 }, {}, { r: 1000 });
+      const c = part("capacitor", { x: 7, y: 0 }, { x: 7, y: 6 }, {}, { c: 47e-6 });
+      return { parts: [src, r, c, part("probe", { x: 0, y: 0 }), part("probe", { x: 7, y: 0 })], wires: [wire(c, 1, src, 1)] };
+    },
+  },
+  ...(["andgate", "xorgate"] as const).map((kind): CircuitExample => ({
+    slug: `${kind}-subcircuit`, title: kind === "andgate" ? "AND Subcircuit" : "XOR Subcircuit", topic: "Subcircuits", level: "Advanced", advanced: true,
+    description: kind === "andgate" ? "A packaged two-input AND circuit with its wired internal board." : "A packaged XOR circuit with its wired internal board.",
+    build: () => {
+      const a = part("logicin", { x: 0, y: 0 }, undefined, { closed: true });
+      const b = part("logicin", { x: 0, y: 4 }, undefined, { closed: false });
+      const gate = part(kind, { x: 7, y: 2 });
+      const out = part("logicout", { x: 13, y: 2 });
+      const data = { parts: [a, b, gate, out], wires: [wire(a, 0, gate, 0), wire(b, 0, gate, 1), wire(gate, 2, out, 0)] };
+      const chip = part("customsubcircuit", { x: 7, y: 8 }, undefined, { text: kind === "andgate" ? "AND module" : "XOR module", circuit: data });
+      return { parts: [...data.parts, chip], wires: data.wires, view: { x: 30, y: 120, k: 0.9 }, st: { ...DEFAULT_SETTINGS, advanced: true } };
+    },
+  })),
 ];
 
 export function findExample(slug: string): CircuitExample | undefined {

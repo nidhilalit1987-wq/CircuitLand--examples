@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+
 export type Theme = "lab" | "blueprint" | "paper" | "phosphor" | "breadboard";
 export interface AppSettings {
   advanced: boolean; ieee: boolean; realistic: boolean; showV: boolean; showI: boolean;
@@ -13,10 +15,10 @@ export const THEMES: [Theme, string][] = [
 ];
 
 /** Miniature SPDT schematic switch: the blade flips between the two throws. */
-function Spdt({ label, a, b, on, onToggle }: { label: string; a: string; b: string; on: boolean; onToggle: () => void }) {
+function Spdt({ label, a, b, on, onToggle, spst = false }: { label: string; a: string; b: string; on: boolean; onToggle: () => void; spst?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle}
-      className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted">
+    <Button variant="ghost" type="button" role="switch" aria-checked={on} aria-label={label} onClick={onToggle}
+      className="grid h-auto w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted">
       <span className="min-w-0">
         <span className="block text-[11px] uppercase tracking-wide text-muted-foreground">{label}</span>
         <span className="block truncate text-sm">
@@ -25,7 +27,13 @@ function Spdt({ label, a, b, on, onToggle }: { label: string; a: string; b: stri
           <span className={on ? "font-semibold text-primary" : "text-muted-foreground"}>{b}</span>
         </span>
       </span>
-      <svg width="52" height="34" viewBox="0 0 52 34" className="shrink-0">
+      <svg width="52" height="34" viewBox="0 0 52 34" aria-hidden="true" className="!h-[34px] !w-[52px] shrink-0">
+        {spst ? <>
+          <path d="M0 24 H10 M41 24 H52" className="part-stroke" strokeWidth={2} />
+          <circle cx="12" cy="24" r="2.5" className="part-fill" />
+          <circle cx="38" cy="24" r="2.5" className="part-fill" />
+          <line x1="12" y1="24" x2="36" y2={on ? 24 : 8} stroke="var(--primary)" strokeWidth={3} strokeLinecap="round" />
+        </> : <>
         <line x1="0" y1="17" x2="10" y2="17" className="part-stroke" strokeWidth={2} />
         <circle cx="12" cy="17" r="2.5" className="part-fill" />
         <circle cx="38" cy="7" r="2.5" className={on ? "part-stroke" : "part-fill"} strokeWidth={1.5} />
@@ -34,8 +42,9 @@ function Spdt({ label, a, b, on, onToggle }: { label: string; a: string; b: stri
         <line x1="41" y1="27" x2="52" y2="27" className="part-stroke" strokeWidth={2} />
         <line x1="12" y1="17" x2="36" y2="17" stroke="var(--primary)" strokeWidth={3} strokeLinecap="round"
           style={{ transformOrigin: "12px 17px", transform: `rotate(${on ? 22 : -22}deg)`, transition: "transform .2s" }} />
+        </>}
       </svg>
-    </button>
+    </Button>
   );
 }
 
@@ -62,8 +71,8 @@ export function SidePanel({ s, set, open, onClose, onClear }: { s: AppSettings; 
         <Spdt label="Mode" a="Basic" b="Advanced" on={s.advanced} onToggle={() => set({ advanced: !s.advanced })} />
         <Spdt label="Symbols" a="IEC" b="IEEE" on={s.ieee} onToggle={() => set({ ieee: !s.ieee })} />
         <Spdt label="Physics" a="Ideal" b="Realistic" on={s.realistic} onToggle={() => set({ realistic: !s.realistic })} />
-        <Spdt label="Show voltage" a="Off" b="On" on={s.showV} onToggle={() => set({ showV: !s.showV })} />
-        <Spdt label="Show current" a="Off" b="On" on={s.showI} onToggle={() => set({ showI: !s.showI })} />
+        <Spdt spst label="Show voltage" a="Off" b="On" on={s.showV} onToggle={() => set({ showV: !s.showV })} />
+        <Spdt spst label="Show current" a="Off" b="On" on={s.showI} onToggle={() => set({ showI: !s.showI })} />
         <Spdt label="Default wavelength" a="900 nm IR" b="400 nm Visible" on={s.visible} onToggle={() => set({ visible: !s.visible })} />
         <div className="my-2 border-t border-border" />
         <Range label="Time step Δt" min={-5} max={-2} step={0.1} value={dtLog} onChange={(v) => set({ dt: +(10 ** v).toPrecision(2) })} fmt={`${+(s.dt * 1e3).toPrecision(2)} ms`} />
@@ -73,10 +82,10 @@ export function SidePanel({ s, set, open, onClose, onClear }: { s: AppSettings; 
         <p className="px-2 text-[11px] uppercase tracking-wide text-muted-foreground">Theme</p>
         <div className="mt-1 space-y-1">
           {THEMES.map(([k, n]) => (
-            <button key={k} onClick={() => set({ theme: k })} className={`theme-${k} flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-sm ${s.theme === k ? "border-primary" : "border-transparent"}`}
+            <Button variant="ghost" key={k} onClick={() => set({ theme: k })} className={`theme-${k} flex h-auto w-full items-center justify-start gap-2 rounded-md border px-2 py-1.5 text-left text-sm ${s.theme === k ? "border-primary" : "border-transparent"}`}
               style={{ background: "var(--background)", color: "var(--foreground)" }}>
               <span className="h-3 w-3 rounded-full" style={{ background: "var(--wire)" }} />{n}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="my-2 border-t border-border" />

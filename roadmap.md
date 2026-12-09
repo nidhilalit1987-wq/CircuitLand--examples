@@ -9,3 +9,10 @@
 - [ ] Add Advanced subcircuits, custom packaging and local JavaScript pin logic.
 - [ ] Add immediate crash-safe persistence and server-free .cirl import/export, preview image and native sharing.
 - [ ] Test defaults, linking rules, source functions and scope maths; verify the touch UI.
+
+## Current requested fixes
+- [x] Finish NOT gate, switch and display schematic symbols.
+- [x] Use SPST layouts for on/off toggles.
+- [x] Replace the shelf with Memory and put 555 in ICs, removing build-it-yourself messages.
+- [x] Add working 555 astable and more examples, including Advanced subcircuit examples.
+- [x] Verify examples, settings, symbols and regression tests.

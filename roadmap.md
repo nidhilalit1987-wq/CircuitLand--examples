@@ -11,7 +11,7 @@
 - [ ] Test defaults, linking rules, source functions and scope maths; verify the touch UI.
 
 ## Current requested fixes
-- [ ] Add 30 additional example circuits, including timers and Advanced subcircuits, and verify they open correctly.
+- [x] Add 30 additional example circuits, including timers and Advanced subcircuits, and verify they open correctly.
 - [x] Finish NOT gate, switch and display schematic symbols.
 - [x] Use SPST layouts for on/off toggles.
 - [x] Replace the shelf with Memory and put 555 in ICs, removing build-it-yourself messages.

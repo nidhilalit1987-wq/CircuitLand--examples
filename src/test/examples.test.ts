@@ -16,6 +16,11 @@ describe("requested parts organization", () => {
 });
 
 describe("example circuits", () => {
+  it("adds 30 examples to the original 15 without duplicate slugs", () => {
+    expect(EXAMPLES).toHaveLength(15 + 30);
+    expect(new Set(EXAMPLES.map((example) => example.slug)).size).toBe(45);
+  });
+
   it.each(EXAMPLES.map((example) => [example.slug, example] as const))("%s has valid wires and fresh copies", (_, example) => {
     const data = example.build();
     const copy = example.build();
@@ -65,11 +70,22 @@ describe("example circuits", () => {
       expect(example.advanced).toBe(true);
       expect(data.st?.advanced).toBe(true);
       const chip = data.parts.find((p) => p.kind === "customsubcircuit");
-      expect(chip?.circuit?.wires.length).toBe(3);
+      expect(chip?.circuit?.wires.length).toBeGreaterThan(0);
       for (const wire of chip?.circuit?.wires ?? []) {
         expect(chip?.circuit?.parts.some((p) => p.id === wire.from.part)).toBe(true);
         expect(chip?.circuit?.parts.some((p) => p.id === wire.to.part)).toBe(true);
       }
+    }
+  });
+
+  it.each(EXAMPLES.map((example) => [example.slug, example] as const))("%s runs without a singular circuit", (_, example) => {
+    const data = example.build();
+    let sim: SimState = { t: 0, vPrev: {}, iPrev: {} };
+    for (let i = 0; i < 20; i++) {
+      const result = step(data.parts, data.wires, { realistic: false, dt: 0.002 }, sim);
+      expect(result.singular).toBe(false);
+      expect(Object.values(result.pinV).every(Number.isFinite)).toBe(true);
+      sim = commit(data.parts, result, { realistic: false, dt: 0.002 }, sim);
     }
   });
 

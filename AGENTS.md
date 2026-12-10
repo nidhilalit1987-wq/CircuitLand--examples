@@ -38,3 +38,4 @@ use the editor.
 
 - Keep example builders in the client-safe examples library; Advanced examples carry their own settings and packaged internal wires. Why: copies open correctly offline without changing other saved circuits.
 - Keep 555 comparator, reset and discharge behavior in the pure solver, preserving output state between time steps. Why: RC timing examples must respond to actual wiring and values.
+- Share session playback state between the workspace and internal boards; pause cancels simulation frames and audio without resetting solver state. Why: Play resumes the same circuit state everywhere.

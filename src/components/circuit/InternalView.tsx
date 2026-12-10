@@ -3,6 +3,7 @@ import { KINDS, makePart, pins, uid, type Part } from "@/lib/circuit/model";
 import { commit, step, type SimResult, type SimState } from "@/lib/circuit/solver";
 import { PART_INFO } from "@/lib/circuit/info";
 import { PartSymbol, S, partCenter } from "./PartSymbol";
+import { PlaybackButton } from "./PlaybackButton";
 
 const COMPLEX = new Set(["timer555", "dip7400", "dip4000", "bridge", "gyrator", "customswitch", "motor3", "srlatch", "tflipflop", "dflipflop", "jkflipflop", "opamp", "opamprails", "comparator", "andgate", "orgate", "nandgate", "norgate", "xorgate", "xnorgate", "transformer", "tappedtransformer", "customtransformer", "optocoupler", "customsubcircuit", "jssubcircuit", "triode", "pentode"]);
 
@@ -33,7 +34,7 @@ export function genericInfo(part: Part) {
   };
 }
 
-export function InternalView({ root, onClose }: { root: Part; onClose: () => void }) {
+export function InternalView({ root, onClose, playing, onTogglePlaying }: { root: Part; onClose: () => void; playing: boolean; onTogglePlaying: () => void }) {
   const [path, setPath] = useState<Part[]>([root]);
   const current = path.at(-1) ?? root;
   const [parts, setParts] = useState<Part[]>(() => template(root));
@@ -50,6 +51,7 @@ export function InternalView({ root, onClose }: { root: Part; onClose: () => voi
   const wires = useMemo(() => current.circuit?.wires ?? [], [current]);
   const wiresRef = useRef(wires); wiresRef.current = wires;
   useEffect(() => {
+    if (!playing) return;
     let raf = 0, last = performance.now();
     const tick = (now: number) => {
       const frame = Math.min(0.04, (now - last) / 1000); last = now;
@@ -62,7 +64,7 @@ export function InternalView({ root, onClose }: { root: Part; onClose: () => voi
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [playing]);
 
   const openPart = (p: Part) => {
     const now = Date.now(); const dbl = lastTap.current.id === p.id && now - lastTap.current.time < 350;
@@ -78,6 +80,7 @@ export function InternalView({ root, onClose }: { root: Part; onClose: () => voi
 
   return <div className="fixed inset-0 z-40 flex flex-col bg-background text-foreground">
     <header className="z-10 border-b border-border bg-card p-2" style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}>
+      <div className="mb-2 flex justify-end"><PlaybackButton playing={playing} onToggle={onTogglePlaying} /></div>
       <div className="flex items-center gap-1"><button onClick={() => path.length > 1 ? setPath((old) => old.slice(0, -1)) : onClose()} className="rounded bg-secondary px-3 py-2 text-sm" aria-label="Back up one level">← Up</button><div className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded bg-background px-2 py-2 font-mono text-xs">{pathNames.map((name, i) => <span key={`${name}-${i}`}><button onClick={() => i === 0 ? onClose() : setPath((old) => old.slice(0, i))} className="text-primary hover:underline">{name}</button>{i < pathNames.length - 1 && <span className="text-muted-foreground">/</span>}</span>)}</div><button onClick={onClose} className="rounded bg-secondary px-3 py-2 text-sm">Main</button></div>
       <p className="mt-1 truncate font-mono text-[10px] text-muted-foreground">circuit://{pathNames.join("/")}</p>
     </header>
@@ -98,7 +101,6 @@ export function InternalView({ root, onClose }: { root: Part; onClose: () => voi
           </g>;
         })}</g>
       </svg>
-      <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-muted-foreground">Double-tap a part to look inside · live signals keep running</p>
     </div>
     {leaf && <div className="absolute inset-x-3 bottom-3 rounded-xl border border-border bg-card p-4 shadow-2xl"><p className="text-xs font-semibold uppercase text-primary">Learn</p><h3 className="mt-1 text-lg font-bold">{KINDS[leaf.kind].name}</h3><p className="mt-2 text-sm">{genericInfo(leaf).what}</p><p className="mt-2 text-sm text-muted-foreground">{genericInfo(leaf).tip}</p><button onClick={() => setLeaf(null)} className="mt-3 w-full rounded bg-secondary py-2 text-sm">Got it</button></div>}
   </div>;

@@ -19,6 +19,7 @@ import { circuitFile, shareCircuit } from "@/lib/circuit/share";
 import { getCircuit, renameCircuit, saveCircuitData } from "@/lib/circuit/library";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
+import { PlaybackButton } from "./PlaybackButton";
 
 type View = { x: number; y: number; k: number };
 type Hit = { t: "pin"; id: string; pin: number } | { t: "part"; id: string } | { t: "badge"; id: string } | { t: "wire"; id: string } | { t: "bg" };
@@ -83,6 +84,7 @@ export function Workspace({ circuitId }: { circuitId: string }) {
   const [links, setLinks] = useState<SensorLink[]>([]);
   const [st, setSt] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [loaded, setLoaded] = useState(false);
+  const [playing, setPlaying] = useState(true);
   const [view, setView] = useState<View>({ x: 40, y: 120, k: 1.15 });
   const [sel, setSel] = useState<{ t: "part" | "wire"; id: string } | null>(null);
   const [pending, setPending] = useState<PinRef | null>(null);
@@ -147,6 +149,7 @@ export function Workspace({ circuitId }: { circuitId: string }) {
   }, [toast]);
 
   useEffect(() => {
+    if (!loaded || !playing) return;
     let raf = 0; let last = performance.now();
     const tick = (now: number) => {
       const frame = Math.min(0.05, (now - last) / 1000); last = now;
@@ -203,8 +206,15 @@ export function Workspace({ circuitId }: { circuitId: string }) {
       }
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
-  }, [setParts]);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      for (const [id, oscillator] of Object.entries(audio.current.osc)) {
+        oscillator.stop();
+        delete audio.current.osc[id];
+      }
+    };
+  }, [setParts, loaded, playing]);
 
   const ptrs = useRef(new Map<number, Pt>());
   const g = useRef<{ mode: "none" | "pan" | "pinch" | "move" | "stretch"; sx: number; sy: number; v0: View; moved: boolean; hit: Hit; d0: number; m0: Pt; origA: Pt; origB: Pt } | null>(null);
@@ -400,6 +410,7 @@ export function Workspace({ circuitId }: { circuitId: string }) {
           onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) e.currentTarget.blur(); }}
           className="h-10 w-full min-w-0 max-w-56 rounded-lg border border-transparent bg-card/90 px-2 font-mono text-sm font-bold shadow outline-none hover:border-border focus:border-primary" />
         <span className="hidden rounded-full border border-border bg-card/90 px-2 py-1 text-[10px] text-muted-foreground sm:block">{st.advanced ? "Advanced" : "Basic"} · {st.realistic ? "Realistic" : "Ideal"}</span>
+        <PlaybackButton playing={playing} onToggle={() => setPlaying((value) => !value)} />
         <button onClick={() => setScopeOpen(true)} className="ml-auto rounded-lg border border-border bg-card/95 px-3 py-2 text-xs shadow">Scope {probes.length ? `CH${probes.length}` : ""}</button>
       </div>
       {res?.singular && <div className="pointer-events-none absolute inset-x-3 top-16 rounded-md border border-destructive bg-card px-3 py-2 text-xs">Can't solve this circuit — two ideal voltage sources may be fighting each other in parallel.</div>}
@@ -450,7 +461,7 @@ export function Workspace({ circuitId }: { circuitId: string }) {
     <ComponentDrawer open={drawer} advanced={st.advanced} onClose={() => setDrawer(false)} onAdd={addPart} />
     <Oscilloscope open={scopeOpen} probes={probes} histories={histories.current} tick={simRef.current.t} onClose={() => setScopeOpen(false)} />
     <SidePanel s={st} open={panel} onClose={() => setPanel(false)} set={(p) => { setSt((s) => ({ ...s, ...p })); if (p.realistic === false) setParts((ps) => ps.map((q) => q.kind === "battery" ? { ...q, charge: q.props["cap"] ?? q.charge ?? 0 } : q)); }} onClear={() => { setParts([]); setWires([]); setLinks([]); setSel(null); setPanel(false); histories.current = {}; simRef.current = { t: 0, vPrev: {}, iPrev: {} }; }} />
-    {internal && <InternalView root={internal} onClose={() => setInternal(null)} />}
+    {internal && <InternalView root={internal} playing={playing} onTogglePlaying={() => setPlaying((value) => !value)} onClose={() => setInternal(null)} />}
     {toast && <div role="status" className="fixed inset-x-4 bottom-20 z-[70] rounded-lg border border-border bg-card px-3 py-2 text-center text-xs shadow-xl">{toast}</div>}
 
     {card && <div className="fixed inset-0 z-50 grid place-items-end bg-background/60 p-3 sm:place-items-center" onClick={() => setCard(null)}><div className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-xl border border-border bg-card p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>

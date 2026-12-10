@@ -11,6 +11,7 @@
 - [ ] Test defaults, linking rules, source functions and scope maths; verify the touch UI.
 
 ## Current requested fixes
+- [x] Add and verify a play/pause button on circuit screens.
 - [x] Add 30 additional example circuits, including timers and Advanced subcircuits, and verify they open correctly.
 - [x] Finish NOT gate, switch and display schematic symbols.
 - [x] Use SPST layouts for on/off toggles.

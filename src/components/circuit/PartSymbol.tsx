@@ -273,6 +273,33 @@ function DisplaySymbol({ part }: { part: Part }) {
   </g>;
 }
 
+/** Keep saved pin positions while routing supplies to the triangle's power terminals. */
+function OpAmpSymbol({ part }: { part: Part }) {
+  const x = part.a.x * S, y = part.a.y * S;
+  const ps = pins(part);
+  const powered = part.kind === "opamprails";
+  const minus = ps[0], plus = ps[1], out = ps[powered ? 4 : 2];
+  if (!minus || !plus || !out) return null;
+  const left = x - S, tip = x + S;
+  const inputLead = (p: { x: number; y: number }) => (
+    <line x1={p.x * S} y1={p.y * S} x2={left} y2={p.y * S} className="part-stroke" />
+  );
+  const positiveRail = ps[2], negativeRail = ps[3];
+  return <g>
+    <polygon points={`${left},${y - 36} ${left},${y + 36} ${tip},${y}`} className="chip-body" />
+    {inputLead(minus)}{inputLead(plus)}
+    <text x={left + 5} y={minus.y * S + 5} className="part-label" fontSize={14}>−</text>
+    <text x={left + 5} y={plus.y * S + 5} className="part-label" fontSize={14}>+</text>
+    <path d={`M ${tip} ${y} H ${x + 28} V ${out.y * S} H ${out.x * S}`} className="part-stroke" />
+    {powered && positiveRail && negativeRail && <>
+      <path d={`M ${positiveRail.x * S} ${positiveRail.y * S} H ${x - 38} V ${y - 48} H ${x} V ${y - 18}`} className="part-stroke" />
+      <path d={`M ${negativeRail.x * S} ${negativeRail.y * S} H ${x + 36} V ${y - 36} H ${x + 58} V ${y + 44} H ${x} V ${y + 18}`} className="part-stroke" />
+      <text x={x + 4} y={y - 25} className="part-label" fontSize={8}>V+</text>
+      <text x={x + 4} y={y + 32} className="part-label" fontSize={8}>V−</text>
+    </>}
+  </g>;
+}
+
 function Chip({ part }: { part: Part }) {
   if (part.kind === "notgate") return <NotGate part={part} />;
   if (KINDS[part.kind].category === "Switches") return <SwitchSymbol part={part} />;
@@ -283,7 +310,7 @@ function Chip({ part }: { part: Part }) {
   const ps = pins(part);
   const names = PIN_NAMES[part.kind] ?? [];
   if (part.kind === "opamp" || part.kind === "opamprails" || part.kind === "comparator") {
-    return <g><polygon points={`${x - 1.4 * S},${y - 1.8 * S} ${x - 1.4 * S},${y + 1.8 * S} ${x + 1.6 * S},${y}`} className="chip-body" />{ps.map((p, i) => <line key={i} x1={p.x * S} y1={p.y * S} x2={i === ps.length - 1 ? x + 1.6 * S : x - 1.4 * S} y2={p.y * S} className="part-stroke" />)}<text x={x - 1.2 * S} y={y - S + 5} className="part-label" fontSize={14}>−</text><text x={x - 1.2 * S} y={y + S + 5} className="part-label" fontSize={14}>+</text></g>;
+    return <OpAmpSymbol part={part} />;
   }
   const minY = Math.min(...ps.map((p) => p.y), part.a.y) * S;
   const maxY = Math.max(...ps.map((p) => p.y), part.a.y) * S;
